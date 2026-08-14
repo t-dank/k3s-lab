@@ -1,3 +1,15 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-datasources
+data:
+  datasources.yaml: |
+    apiVersion: 1
+    datasources:
+      - name: Loki
+        type: loki
+        url: http://loki:3100
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -13,10 +25,23 @@ spec:
         app: grafana
     spec:
       containers:
-      - name: grafana
-        image: grafana/grafana:13.0-slim
-        ports:
-        - containerPort: 3000
+        - name: grafana
+          image: grafana/grafana:13.0-slim
+          ports:
+          - containerPort: 3000
+          env:
+          - name: GF_SECURITY_ADMIN_PASSWORD
+            valueFrom:
+              secretKeyRef:
+                name: grafana-admin
+                key: admin-password
+          volumeMounts:                          # NEW: where to attach, inside container
+          - name: datasources
+            mountPath: /etc/grafana/provisioning/datasources
+      volumes:                                 # NEW: what to attach (same level as containers!)
+      - name: datasources
+        configMap:
+          name: grafana-datasources
 ---
 apiVersion: v1
 kind: Service
